@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Data;
 using Biblioteca.Models;
+using Biblioteca.ViewModels;
 
 namespace Biblioteca.Controllers
 {
@@ -20,14 +21,12 @@ namespace Biblioteca.Controllers
             _context = context;
         }
 
-        // GET: Books
         public async Task<IActionResult> Index()
         {
             var libraryContext = _context.Book.Include(b => b.Genre);
             return View(await libraryContext.ToListAsync());
         }
 
-        // GET: Books/Details/5
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -47,7 +46,6 @@ namespace Biblioteca.Controllers
             return View(book);
         }
 
-        // GET: Books/Create
         public IActionResult Create()
         {
             ViewData["GenreID"] = new SelectList(
@@ -56,7 +54,6 @@ namespace Biblioteca.Controllers
             return View();
         }
 
-        // POST: Books/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
@@ -76,7 +73,6 @@ namespace Biblioteca.Controllers
             return View(book);
         }
 
-        // GET: Books/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -91,53 +87,55 @@ namespace Biblioteca.Controllers
                 return NotFound();
             }
 
+            var viewModel = new BookEditViewModel
+            {
+                ID = book.ID,
+                Title = book.Title,
+                Price = book.Price,
+                AuthorID = book.AuthorID,
+                GenreID = book.GenreID
+            };
+
             ViewData["GenreID"] = new SelectList(
                 _context.Genre, "ID", "Name", book.GenreID);
 
-            return View(book);
+            return View(viewModel);
         }
 
-        // POST: Books/Edit/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
-            int id,
-            [Bind("ID,Title,Author,Price,GenreID")] Book book)
+            int id, BookEditViewModel vm)
         {
-            if (id != book.ID)
+            if (id != vm.ID)
             {
                 return NotFound();
             }
 
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                try
-                {
-                    _context.Update(book);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!BookExists(book.ID))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
+                ViewData["GenreID"] = new SelectList(
+                    _context.Genre, "ID", "Name", vm.GenreID);
 
-                return RedirectToAction(nameof(Index));
+                return View(vm);
             }
 
-            ViewData["GenreID"] = new SelectList(
-                _context.Genre, "ID", "Name", book.GenreID);
+            var book = await _context.Book.FindAsync(id);
 
-            return View(book);
+            if (book == null)
+            {
+                return NotFound();
+            }
+
+            book.Title = vm.Title;
+            book.Price = vm.Price;
+            book.AuthorID = vm.AuthorID;
+            book.GenreID = vm.GenreID;
+
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
         }
 
-        // GET: Books/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -157,7 +155,6 @@ namespace Biblioteca.Controllers
             return View(book);
         }
 
-        // POST: Books/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
