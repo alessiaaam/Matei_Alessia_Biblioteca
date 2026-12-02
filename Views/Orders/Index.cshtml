@@ -1,0 +1,50 @@
+
+@model IEnumerable<Biblioteca.Models.Order>
+
+@{
+    ViewData["Title"] = "Comenzi";
+}
+
+<h1>Comenzi</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Adaugă comandă</a>
+</p>
+
+<form asp-action="Index" method="get" class="mb-3">
+    <label for="customerID" class="form-label">Filtrează după cititor:</label>
+
+    <select name="customerID" id="customerID"
+            asp-items="ViewBag.CustomerID" class="form-select">
+        <option value="">Toți cititorii</option>
+    </select>
+
+    <button type="submit" class="btn btn-primary mt-2">Filtrează</button>
+    <a asp-action="Index" class="btn btn-secondary mt-2">Resetează</a>
+</form>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Cititor</th>
+            <th>Carte</th>
+            <th>Data comenzii</th>
+            <th>Acțiuni</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Customer.Name</td>
+                <td>@item.Book.Title</td>
+                <td>@item.OrderDate.ToString("yyyy-MM-dd")</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.OrderID">Editează</a> |
+                    <a asp-action="Details" asp-route-id="@item.OrderID">Detalii</a> |
+                    <a asp-action="Delete" asp-route-id="@item.OrderID">Șterge</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

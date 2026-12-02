@@ -1,0 +1,54 @@
+
+@model Biblioteca.ViewModels.OrderEditViewModel
+
+@{
+    ViewData["Title"] = "Adaugă comandă";
+}
+
+<h1>Adaugă comandă</h1>
+
+<h4>Comandă</h4>
+<hr />
+
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="form-group mb-3">
+                <label asp-for="CustomerID" class="control-label">Cititor</label>
+                <select asp-for="CustomerID" class="form-control"
+                        asp-items="ViewBag.CustomerID">
+                    <option value="">Selectează cititorul</option>
+                </select>
+                <span asp-validation-for="CustomerID" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="BookID" class="control-label">Carte</label>
+                <select asp-for="BookID" class="form-control"
+                        asp-items="ViewBag.BookID">
+                    <option value="">Selectează cartea</option>
+                </select>
+                <span asp-validation-for="BookID" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="OrderDate" class="control-label">Data comenzii</label>
+                <input asp-for="OrderDate" type="date" class="form-control" />
+                <span asp-validation-for="OrderDate" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <input type="submit" value="Salvează" class="btn btn-primary" />
+                <a asp-action="Index" class="btn btn-secondary">Înapoi</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
