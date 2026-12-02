@@ -1,8 +1,11 @@
 
-@model IEnumerable<Biblioteca.Models.BookListItem>
+@model Biblioteca.Models.PaginatedList<Biblioteca.Models.BookListItem>
 
 @{
     ViewData["Title"] = "Catalog";
+
+    var prevDisabled = Model.HasPreviousPage ? "" : "disabled";
+    var nextDisabled = Model.HasNextPage ? "" : "disabled";
 }
 
 <h1>Catalog</h1>
@@ -13,12 +16,14 @@
 
 <form asp-action="Index" method="get" class="mb-3">
     <label for="searchString">Caută după titlu:</label>
+
     <input type="text"
            id="searchString"
            name="searchString"
            value="@ViewData["CurrentFilter"]" />
 
     <button type="submit" class="btn btn-primary btn-sm">Caută</button>
+
     <a asp-action="Index">Toată lista</a>
 </form>
 
@@ -28,19 +33,23 @@
             <th>
                 <a asp-action="Index"
                    asp-route-sortOrder="@ViewData["TitleSortParm"]"
-                   asp-route-searchString="@ViewData["CurrentFilter"]">
+                   asp-route-currentFilter="@ViewData["CurrentFilter"]">
                     Titlu
                 </a>
             </th>
+
             <th>Autor</th>
+
             <th>Gen</th>
+
             <th>
                 <a asp-action="Index"
                    asp-route-sortOrder="@ViewData["PriceSortParm"]"
-                   asp-route-searchString="@ViewData["CurrentFilter"]">
+                   asp-route-currentFilter="@ViewData["CurrentFilter"]">
                     Preț
                 </a>
             </th>
+
             <th>Comenzi</th>
             <th></th>
         </tr>
@@ -55,6 +64,7 @@
                 <td>@item.Genre</td>
                 <td>@item.Price.ToString("0.00")</td>
                 <td>@item.Orders</td>
+
                 <td>
                     <a asp-action="Edit" asp-route-id="@item.ID">Edit</a> |
                     <a asp-action="Details" asp-route-id="@item.ID">Details</a> |
@@ -64,3 +74,25 @@
         }
     </tbody>
 </table>
+
+<div class="mt-3">
+    <a asp-action="Index"
+       asp-route-sortOrder="@ViewData["CurrentSort"]"
+       asp-route-pageNumber="@(Model.PageIndex - 1)"
+       asp-route-currentFilter="@ViewData["CurrentFilter"]"
+       class="btn btn-outline-primary @prevDisabled">
+        Înapoi
+    </a>
+
+    <a asp-action="Index"
+       asp-route-sortOrder="@ViewData["CurrentSort"]"
+       asp-route-pageNumber="@(Model.PageIndex + 1)"
+       asp-route-currentFilter="@ViewData["CurrentFilter"]"
+       class="btn btn-outline-primary @nextDisabled">
+        Înainte
+    </a>
+
+    <span class="ms-2">
+        Pagina @Model.PageIndex din @Model.TotalPages
+    </span>
+</div>

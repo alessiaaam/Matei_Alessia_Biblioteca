@@ -21,11 +21,31 @@ namespace Biblioteca.Controllers
             _context = context;
         }
 
-        // LISTA CĂRȚILOR: proiecție, sortare și căutare
-        public async Task<IActionResult> Index(string? sortOrder, string? searchString)
+        // LISTA CĂRȚILOR: proiecție, sortare, căutare și paginare
+        public async Task<IActionResult> Index(
+            string? sortOrder,
+            string? currentFilter,
+            string? searchString,
+            int? pageNumber)
         {
-            ViewData["TitleSortParm"] = sortOrder == "title" ? "title_desc" : "title";
-            ViewData["PriceSortParm"] = sortOrder == "price" ? "price_desc" : "price";
+            ViewData["CurrentSort"] = sortOrder;
+
+            ViewData["TitleSortParm"] =
+                sortOrder == "title" ? "title_desc" : "title";
+
+            ViewData["PriceSortParm"] =
+                sortOrder == "price" ? "price_desc" : "price";
+
+            // La o căutare nouă revenim la prima pagină
+            if (searchString != null)
+            {
+                pageNumber = 1;
+            }
+            else
+            {
+                searchString = currentFilter;
+            }
+
             ViewData["CurrentFilter"] = searchString;
 
             var books = _context.Book.AsQueryable();
@@ -44,25 +64,32 @@ namespace Biblioteca.Controllers
                 "price" => books.OrderBy(b => b.Price),
                 "price_desc" => books.OrderByDescending(b => b.Price),
 
-                // Varianta B1: preț descrescător implicit
+                // B1: preț descrescător implicit
                 _ => books.OrderByDescending(b => b.Price)
             };
 
-            // Proiecție: selectăm doar datele necesare pentru catalog
-            var rows = await books
-                .Select(b => new BookListItem(
-                    b.ID,
-                    b.Title,
-                    b.Author != null
-                        ? b.Author.FirstName + " " + b.Author.LastName
-                        : "",
-                    b.Genre != null ? b.Genre.Name : "",
-                    b.Price,
-                    b.Orders.Count
-                ))
-                .ToListAsync();
+            // Proiecție
+            var rows = books.Select(b => new BookListItem(
+                b.ID,
+                b.Title,
+                b.Author != null
+                    ? b.Author.FirstName + " " + b.Author.LastName
+                    : "",
+                b.Genre != null ? b.Genre.Name : "",
+                b.Price,
+                b.Orders.Count
+            ));
 
-            return View(rows);
+            // A0: 4 cărți pe pagină
+            const int pageSize = 4;
+
+            return View(
+                await PaginatedList<BookListItem>.CreateAsync(
+                    rows,
+                    pageNumber ?? 1,
+                    pageSize
+                )
+            );
         }
 
         public async Task<IActionResult> Details(int? id)
