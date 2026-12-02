@@ -21,12 +21,13 @@ namespace Biblioteca.Controllers
             _context = context;
         }
 
-        // LISTA CĂRȚILOR: proiecție, sortare, căutare și paginare
+        // LISTA CĂRȚILOR: proiecție, sortare, căutare, filtrare și paginare
         public async Task<IActionResult> Index(
             string? sortOrder,
             string? currentFilter,
             string? searchString,
-            int? pageNumber)
+            int? pageNumber,
+            int? genreID)
         {
             ViewData["CurrentSort"] = sortOrder;
 
@@ -39,6 +40,16 @@ namespace Biblioteca.Controllers
             ViewData["AuthorSortParm"] =
                 sortOrder == "author" ? "author_desc" : "author";
 
+            ViewData["CurrentGenre"] = genreID;
+
+            ViewData["GenreID"] = new SelectList(
+                _context.Genre.OrderBy(g => g.Name),
+                "ID",
+                "Name",
+                genreID
+            );
+
+            // La o căutare nouă revenim la prima pagină
             if (searchString != null)
             {
                 pageNumber = 1;
@@ -56,6 +67,12 @@ namespace Biblioteca.Controllers
             if (!string.IsNullOrEmpty(searchString))
             {
                 books = books.Where(b => b.Title.Contains(searchString));
+            }
+
+            // Filtrare după gen
+            if (genreID.HasValue)
+            {
+                books = books.Where(b => b.GenreID == genreID.Value);
             }
 
             // Sortare

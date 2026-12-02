@@ -15,16 +15,31 @@
 </p>
 
 <form asp-action="Index" method="get" class="mb-3">
-    <label for="searchString">Caută după titlu:</label>
+    <div class="mb-3">
+        <label for="searchString">Caută după titlu:</label>
 
-    <input type="text"
-           id="searchString"
-           name="searchString"
-           value="@ViewData["CurrentFilter"]" />
+        <input type="text"
+               id="searchString"
+               name="searchString"
+               value="@ViewData["CurrentFilter"]" />
 
-    <button type="submit" class="btn btn-primary btn-sm">Caută</button>
+        <button type="submit" class="btn btn-primary btn-sm">Caută</button>
+    </div>
 
-    <a asp-action="Index">Toată lista</a>
+    <div class="mb-2">
+        <label for="genreID">Filtrează după gen:</label>
+
+        <select id="genreID"
+                name="genreID"
+                asp-items="ViewBag.GenreID"
+                class="form-select">
+            <option value="">Toate</option>
+        </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-sm">Aplică filtrele</button>
+
+    <a asp-action="Index" class="btn btn-secondary btn-sm">Resetează</a>
 </form>
 
 <table class="table">
@@ -33,7 +48,8 @@
             <th>
                 <a asp-action="Index"
                    asp-route-sortOrder="@ViewData["TitleSortParm"]"
-                   asp-route-currentFilter="@ViewData["CurrentFilter"]">
+                   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+                   asp-route-genreID="@ViewData["CurrentGenre"]">
                     Titlu
                 </a>
             </th>
@@ -41,7 +57,8 @@
             <th>
                 <a asp-action="Index"
                    asp-route-sortOrder="@ViewData["AuthorSortParm"]"
-                   asp-route-currentFilter="@ViewData["CurrentFilter"]">
+                   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+                   asp-route-genreID="@ViewData["CurrentGenre"]">
                     Autor
                 </a>
             </th>
@@ -51,7 +68,8 @@
             <th>
                 <a asp-action="Index"
                    asp-route-sortOrder="@ViewData["PriceSortParm"]"
-                   asp-route-currentFilter="@ViewData["CurrentFilter"]">
+                   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+                   asp-route-genreID="@ViewData["CurrentGenre"]">
                     Preț
                 </a>
             </th>
@@ -86,6 +104,7 @@
        asp-route-sortOrder="@ViewData["CurrentSort"]"
        asp-route-pageNumber="@(Model.PageIndex - 1)"
        asp-route-currentFilter="@ViewData["CurrentFilter"]"
+       asp-route-genreID="@ViewData["CurrentGenre"]"
        class="btn btn-outline-primary @prevDisabled">
         Înapoi
     </a>
@@ -94,6 +113,7 @@
        asp-route-sortOrder="@ViewData["CurrentSort"]"
        asp-route-pageNumber="@(Model.PageIndex + 1)"
        asp-route-currentFilter="@ViewData["CurrentFilter"]"
+       asp-route-genreID="@ViewData["CurrentGenre"]"
        class="btn btn-outline-primary @nextDisabled">
         Înainte
     </a>
