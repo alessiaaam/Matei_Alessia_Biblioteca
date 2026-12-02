@@ -21,10 +21,48 @@ namespace Biblioteca.Controllers
             _context = context;
         }
 
-        public async Task<IActionResult> Index()
+        // LISTA CĂRȚILOR: proiecție, sortare și căutare
+        public async Task<IActionResult> Index(string? sortOrder, string? searchString)
         {
-            var libraryContext = _context.Book.Include(b => b.Genre);
-            return View(await libraryContext.ToListAsync());
+            ViewData["TitleSortParm"] = sortOrder == "title" ? "title_desc" : "title";
+            ViewData["PriceSortParm"] = sortOrder == "price" ? "price_desc" : "price";
+            ViewData["CurrentFilter"] = searchString;
+
+            var books = _context.Book.AsQueryable();
+
+            // Căutare după titlu
+            if (!string.IsNullOrEmpty(searchString))
+            {
+                books = books.Where(b => b.Title.Contains(searchString));
+            }
+
+            // Sortare
+            books = sortOrder switch
+            {
+                "title" => books.OrderBy(b => b.Title),
+                "title_desc" => books.OrderByDescending(b => b.Title),
+                "price" => books.OrderBy(b => b.Price),
+                "price_desc" => books.OrderByDescending(b => b.Price),
+
+                // Varianta B1: preț descrescător implicit
+                _ => books.OrderByDescending(b => b.Price)
+            };
+
+            // Proiecție: selectăm doar datele necesare pentru catalog
+            var rows = await books
+                .Select(b => new BookListItem(
+                    b.ID,
+                    b.Title,
+                    b.Author != null
+                        ? b.Author.FirstName + " " + b.Author.LastName
+                        : "",
+                    b.Genre != null ? b.Genre.Name : "",
+                    b.Price,
+                    b.Orders.Count
+                ))
+                .ToListAsync();
+
+            return View(rows);
         }
 
         public async Task<IActionResult> Details(int? id)
