@@ -38,7 +38,13 @@
                 </a>
             </th>
 
-            <th>Autor</th>
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@ViewData["AuthorSortParm"]"
+                   asp-route-currentFilter="@ViewData["CurrentFilter"]">
+                    Autor
+                </a>
+            </th>
 
             <th>Gen</th>
 
@@ -75,7 +81,7 @@
     </tbody>
 </table>
 
-<div class="mt-3">
+<div>
     <a asp-action="Index"
        asp-route-sortOrder="@ViewData["CurrentSort"]"
        asp-route-pageNumber="@(Model.PageIndex - 1)"

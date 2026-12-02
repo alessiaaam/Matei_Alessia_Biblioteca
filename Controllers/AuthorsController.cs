@@ -1,12 +1,11 @@
+
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 using Biblioteca.Data;
 using Biblioteca.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Biblioteca.Controllers
 {
@@ -19,13 +18,13 @@ namespace Biblioteca.Controllers
             _context = context;
         }
 
-        // GET: Authors
+        // LISTA AUTORILOR
         public async Task<IActionResult> Index()
         {
             return View(await _context.Author.ToListAsync());
         }
 
-        // GET: Authors/Details/5
+        // DETALII AUTOR: cărți, comenzi și preț mediu
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -34,27 +33,40 @@ namespace Biblioteca.Controllers
             }
 
             var author = await _context.Author
-                .FirstOrDefaultAsync(m => m.ID == id);
+                .Include(a => a.Books)
+                    .ThenInclude(b => b.Genre)
+                .Include(a => a.Books)
+                    .ThenInclude(b => b.Orders)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.ID == id);
+
             if (author == null)
             {
                 return NotFound();
             }
 
+            ViewBag.TotalOrders = await _context.Order
+                .Where(o => o.Book.AuthorID == id)
+                .CountAsync();
+
+            ViewBag.AveragePrice = await _context.Book
+                .Where(b => b.AuthorID == id)
+                .Select(b => (decimal?)b.Price)
+                .AverageAsync() ?? 0;
+
             return View(author);
         }
 
-        // GET: Authors/Create
+        // CREARE AUTOR
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: Authors/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("ID,FirstName,LastName")] Author author)
+        public async Task<IActionResult> Create(
+            [Bind("ID,FirstName,LastName")] Author author)
         {
             if (ModelState.IsValid)
             {
@@ -62,10 +74,11 @@ namespace Biblioteca.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
+
             return View(author);
         }
 
-        // GET: Authors/Edit/5
+        // EDITARE AUTOR
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -74,19 +87,20 @@ namespace Biblioteca.Controllers
             }
 
             var author = await _context.Author.FindAsync(id);
+
             if (author == null)
             {
                 return NotFound();
             }
+
             return View(author);
         }
 
-        // POST: Authors/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("ID,FirstName,LastName")] Author author)
+        public async Task<IActionResult> Edit(
+            int id,
+            [Bind("ID,FirstName,LastName")] Author author)
         {
             if (id != author.ID)
             {
@@ -102,21 +116,21 @@ namespace Biblioteca.Controllers
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!AuthorExists(author.ID))
+                    if (!_context.Author.Any(e => e.ID == author.ID))
                     {
                         return NotFound();
                     }
-                    else
-                    {
-                        throw;
-                    }
+
+                    throw;
                 }
+
                 return RedirectToAction(nameof(Index));
             }
+
             return View(author);
         }
 
-        // GET: Authors/Delete/5
+        // ȘTERGERE AUTOR
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -126,6 +140,7 @@ namespace Biblioteca.Controllers
 
             var author = await _context.Author
                 .FirstOrDefaultAsync(m => m.ID == id);
+
             if (author == null)
             {
                 return NotFound();
@@ -134,18 +149,19 @@ namespace Biblioteca.Controllers
             return View(author);
         }
 
-        // POST: Authors/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var author = await _context.Author.FindAsync(id);
+
             if (author != null)
             {
                 _context.Author.Remove(author);
             }
 
             await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
 

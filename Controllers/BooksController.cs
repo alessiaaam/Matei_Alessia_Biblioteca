@@ -36,6 +36,9 @@ namespace Biblioteca.Controllers
             ViewData["PriceSortParm"] =
                 sortOrder == "price" ? "price_desc" : "price";
 
+            ViewData["AuthorSortParm"] =
+                sortOrder == "author" ? "author_desc" : "author";
+
             if (searchString != null)
             {
                 pageNumber = 1;
@@ -49,20 +52,36 @@ namespace Biblioteca.Controllers
 
             var books = _context.Book.AsQueryable();
 
+            // Căutare după titlu
             if (!string.IsNullOrEmpty(searchString))
             {
                 books = books.Where(b => b.Title.Contains(searchString));
             }
 
+            // Sortare
             books = sortOrder switch
             {
                 "title" => books.OrderBy(b => b.Title),
+
                 "title_desc" => books.OrderByDescending(b => b.Title),
+
                 "price" => books.OrderBy(b => b.Price),
+
                 "price_desc" => books.OrderByDescending(b => b.Price),
+
+                "author" => books
+                    .OrderBy(b => b.Author != null ? b.Author.LastName : "")
+                    .ThenBy(b => b.Author != null ? b.Author.FirstName : ""),
+
+                "author_desc" => books
+                    .OrderByDescending(b => b.Author != null ? b.Author.LastName : "")
+                    .ThenByDescending(b => b.Author != null ? b.Author.FirstName : ""),
+
+                // B1: preț descrescător implicit
                 _ => books.OrderByDescending(b => b.Price)
             };
 
+            // Proiecție
             var rows = books.Select(b => new BookListItem(
                 b.ID,
                 b.Title,
@@ -74,6 +93,7 @@ namespace Biblioteca.Controllers
                 b.Orders.Count
             ));
 
+            // A0: 4 cărți pe pagină
             const int pageSize = 4;
 
             return View(
@@ -85,7 +105,7 @@ namespace Biblioteca.Controllers
             );
         }
 
-        // DETALII CARTE: include autor, gen, comenzi și cititori
+        // DETALII CARTE
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -109,6 +129,7 @@ namespace Biblioteca.Controllers
             return View(book);
         }
 
+        // CREARE CARTE
         public IActionResult Create()
         {
             ViewData["AuthorID"] = new SelectList(
@@ -146,6 +167,7 @@ namespace Biblioteca.Controllers
             return View(book);
         }
 
+        // EDITARE CARTE
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -219,6 +241,7 @@ namespace Biblioteca.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // ȘTERGERE CARTE
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
