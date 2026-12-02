@@ -36,7 +36,6 @@ namespace Biblioteca.Controllers
             ViewData["PriceSortParm"] =
                 sortOrder == "price" ? "price_desc" : "price";
 
-            // La o căutare nouă revenim la prima pagină
             if (searchString != null)
             {
                 pageNumber = 1;
@@ -50,25 +49,20 @@ namespace Biblioteca.Controllers
 
             var books = _context.Book.AsQueryable();
 
-            // Căutare după titlu
             if (!string.IsNullOrEmpty(searchString))
             {
                 books = books.Where(b => b.Title.Contains(searchString));
             }
 
-            // Sortare
             books = sortOrder switch
             {
                 "title" => books.OrderBy(b => b.Title),
                 "title_desc" => books.OrderByDescending(b => b.Title),
                 "price" => books.OrderBy(b => b.Price),
                 "price_desc" => books.OrderByDescending(b => b.Price),
-
-                // B1: preț descrescător implicit
                 _ => books.OrderByDescending(b => b.Price)
             };
 
-            // Proiecție
             var rows = books.Select(b => new BookListItem(
                 b.ID,
                 b.Title,
@@ -80,7 +74,6 @@ namespace Biblioteca.Controllers
                 b.Orders.Count
             ));
 
-            // A0: 4 cărți pe pagină
             const int pageSize = 4;
 
             return View(
@@ -92,6 +85,7 @@ namespace Biblioteca.Controllers
             );
         }
 
+        // DETALII CARTE: include autor, gen, comenzi și cititori
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -100,7 +94,11 @@ namespace Biblioteca.Controllers
             }
 
             var book = await _context.Book
+                .Include(b => b.Author)
                 .Include(b => b.Genre)
+                .Include(b => b.Orders)
+                    .ThenInclude(o => o.Customer)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.ID == id);
 
             if (book == null)
