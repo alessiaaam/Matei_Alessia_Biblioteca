@@ -4,6 +4,7 @@ using Biblioteca.Api;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.ML;
 using OllamaSharp;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +17,14 @@ builder.Services.AddDbContext<LibraryContext>(options =>
         builder.Configuration.GetConnectionString("LibraryContext")
         ?? throw new InvalidOperationException(
             "Connection string 'LibraryContext' not found.")));
+
+// Configurare model ML.NET pentru recomandari
+builder.Services
+    .AddPredictionEnginePool<BookRating, BookRatingPrediction>()
+    .FromFile(
+        modelName: "BookRecommender",
+        filePath: "MLModels/BookRecommender.zip",
+        watchForChanges: true);
 
 builder.Services.AddValidation();
 
