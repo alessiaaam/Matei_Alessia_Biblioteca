@@ -98,7 +98,7 @@ namespace Biblioteca.Controllers
                 _ => books.OrderByDescending(b => b.Price)
             };
 
-            // Proiecție
+            // Proiecție Select
             var rows = books.Select(b => new BookListItem(
                 b.ID,
                 b.Title,
@@ -113,13 +113,13 @@ namespace Biblioteca.Controllers
             // A0: 4 cărți pe pagină
             const int pageSize = 4;
 
-            return View(
-                await PaginatedList<BookListItem>.CreateAsync(
-                    rows,
-                    pageNumber ?? 1,
-                    pageSize
-                )
+            var result = await PaginatedList<BookListItem>.CreateAsync(
+                rows,
+                pageNumber ?? 1,
+                pageSize
             );
+
+            return View(result);
         }
 
         // DETALII CARTE

@@ -1,0 +1,90 @@
+
+@host = http://localhost:5217
+
+### 1. Toate cartile
+GET {{host}}/api/v2/books
+
+### 2. Doar cartile SF
+GET {{host}}/api/v2/books?genre=SF
+
+### 3. Cartile SF, pagina 2
+GET {{host}}/api/v2/books?genre=SF&page=2
+
+### 4. Cartea 3
+GET {{host}}/api/v2/books/3
+
+### 5. Cartea 999
+GET {{host}}/api/v2/books/999
+
+### 6. Adauga o carte
+POST {{host}}/api/v2/books
+Content-Type: application/json
+
+{
+    "title": "Carte de test",
+    "price": 45
+}
+
+### 7. Aceeasi adaugare
+POST {{host}}/api/v2/books
+Content-Type: application/json
+
+{
+    "title": "Carte de test",
+    "price": 45
+}
+
+### 8. Modifica pretul cartii 44
+PATCH {{host}}/api/v2/books/44
+Content-Type: application/json
+
+{
+    "price": 60
+}
+
+### 9. Sterge cartea 44
+DELETE {{host}}/api/v2/books/44
+
+### 10. Sterge aceeasi carte
+DELETE {{host}}/api/v2/books/44
+
+### 11. Date invalide
+POST {{host}}/api/v2/books
+Content-Type: application/json
+
+{
+    "title": "",
+    "price": -5
+}
+
+### Controller - Lista cartilor SF
+GET {{host}}/api/books?genre=SF
+
+### Controller - Cartea 3
+GET {{host}}/api/books/3
+
+### 12. Doar pretul este gresit
+POST {{host}}/api/v2/books
+Content-Type: application/json
+
+{
+  "title": "Carte corectă",
+  "price": -5
+}
+
+### 13. Pret gresit la modificare
+PATCH {{host}}/api/v2/books/3
+Content-Type: application/json
+
+{
+  "price": 0
+}
+
+### Misiunea 3 - Recomandarea cartii cu ID 3
+POST {{host}}/api/v2/books/3/pitch
+
+### Misiunea 3 - Intrebare adresata modelului
+GET {{host}}/api/v2/ask?q=Ce cărți de Liviu Rebreanu aveți în bibliotecă și sunt disponibile?
+
+### Misiunea 3 - Recomandarea cartii cu ID 37, fara descriere
+POST {{host}}/api/v2/books/37/pitch
