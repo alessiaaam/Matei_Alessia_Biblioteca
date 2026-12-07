@@ -1,4 +1,5 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -27,14 +28,18 @@
   </ItemGroup>
 
   <ItemGroup>
-  <None Update="MLModels/BookRecommender.zip">
-    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-  </None>
+    <None Update="MLModels/BookRecommender.zip">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+
+    <None Update="MLModels/GenreClassifier.zip">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
-  <Compile Remove="Biblioteca.ML.Training/**/*.cs" />
-  <Compile Remove="Biblioteca.ML.Genre/**/*.cs" />
+    <Compile Remove="Biblioteca.ML.Training/**/*.cs" />
+    <Compile Remove="Biblioteca.ML.Genre/**/*.cs" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,51 @@
+
+@{
+    ViewData["Title"] = "Administrare";
+}
+
+<h1>Administrare</h1>
+
+@if (TempData["Msg"] is string msg)
+{
+    <div class="alert alert-info">@msg</div>
+}
+
+<p>
+    Evaluări în baza de date:
+    <strong>@ViewBag.Ratings</strong>
+</p>
+
+<hr />
+
+<h4>Importă evaluări</h4>
+
+<form asp-action="ImportRatings"
+      method="post"
+      enctype="multipart/form-data"
+      class="mb-4">
+
+    <div class="mb-3">
+        <input type="file"
+               name="file"
+               accept=".csv"
+               class="form-control" />
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-sm">
+        Importă evaluări
+    </button>
+</form>
+
+<hr />
+
+<h4>Model de recomandare</h4>
+
+<p>
+    Reantrenează modelul folosind evaluările existente în baza de date.
+</p>
+
+<form asp-action="Retrain" method="post">
+    <button type="submit" class="btn btn-warning btn-sm">
+        Reantrenează modelul de recomandare
+    </button>
+</form>

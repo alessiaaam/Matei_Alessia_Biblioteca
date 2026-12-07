@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.ML;
 using Biblioteca.Data;
 using Biblioteca.Models;
 using Biblioteca.ViewModels;
@@ -292,6 +293,32 @@ namespace Biblioteca.Controllers
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
+        }
+
+        // Request pentru sugerarea genului
+        public record SuggestGenreRequest(string Description);
+
+        // Sugereaza genul unei carti pe baza descrierii
+        [HttpPost]
+        public IActionResult SuggestGenre(
+            [FromBody] SuggestGenreRequest req,
+            [FromServices] PredictionEnginePool<BookText, GenrePrediction> pool)
+        {
+            if (string.IsNullOrWhiteSpace(req.Description))
+                return BadRequest("Descrierea este goală.");
+
+            var prediction = pool.Predict(
+                "GenreClassifier",
+                new BookText
+                {
+                    Description = req.Description
+                });
+
+            return Json(new
+            {
+                genre = prediction.Genre,
+                confidence = prediction.Score.Max()
+            });
         }
 
         private bool BookExists(int id)

@@ -1,6 +1,8 @@
 
 using Biblioteca.Data;
 using Biblioteca.Api;
+using Biblioteca.Models;
+using Biblioteca.Services;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Microsoft.Extensions.AI;
@@ -18,13 +20,24 @@ builder.Services.AddDbContext<LibraryContext>(options =>
         ?? throw new InvalidOperationException(
             "Connection string 'LibraryContext' not found.")));
 
-// Configurare model ML.NET pentru recomandari
+// Model ML.NET pentru recomandari
 builder.Services
     .AddPredictionEnginePool<BookRating, BookRatingPrediction>()
     .FromFile(
         modelName: "BookRecommender",
         filePath: "MLModels/BookRecommender.zip",
         watchForChanges: true);
+
+// Model ML.NET pentru clasificarea genului
+builder.Services
+    .AddPredictionEnginePool<BookText, GenrePrediction>()
+    .FromFile(
+        modelName: "GenreClassifier",
+        filePath: "MLModels/GenreClassifier.zip",
+        watchForChanges: true);
+
+// Serviciu pentru reantrenarea modelului de recomandari
+builder.Services.AddScoped<RecommenderTrainer>();
 
 builder.Services.AddValidation();
 
@@ -71,7 +84,7 @@ app.MapPost("/api/v2/books/{id:int}/pitch", async (
     return Results.Ok(new { b.Title, Pitch = r.Text });
 });
 
-// Endpoint pentru întrebări adresate modelului
+// Endpoint pentru intrebari adresate modelului
 app.MapGet("/api/v2/ask", async (
     string q,
     IChatClient ai) =>
@@ -79,6 +92,80 @@ app.MapGet("/api/v2/ask", async (
     return (await ai.GetResponseAsync(q)).Text;
 });
 
+// Endpoint pentru recomandari personalizate
+app.MapGet("/api/v2/readers/{id:int}/recommendations",
+    async (
+        int id,
+        int? top,
+        LibraryContext db,
+        PredictionEnginePool<BookRating, BookRatingPrediction> pool) =>
+{
+    var n = Math.Clamp(top ?? 5, 1, 20);
+
+    // Cartile deja evaluate de cititor
+    var rated = await db.Rating
+        .Where(r => r.ReaderId == id)
+        .Select(r => r.BookID)
+        .ToListAsync();
+
+    // Cartile care nu au fost evaluate
+    var candidates = await db.Book
+        .AsNoTracking()
+        .Where(b => !rated.Contains(b.ID))
+        .Select(b => new { b.ID, b.Title })
+        .ToListAsync();
+
+    // Recomandari calculate de modelul ML.NET
+    var recs = candidates
+        .Select(b => new RecommendationDto(
+            b.ID,
+            b.Title,
+            pool.Predict(
+                "BookRecommender",
+                new BookRating
+                {
+                    UserId = id,
+                    BookId = b.ID
+                }).Score,
+            false))
+        .Where(r => !float.IsNaN(r.Score) &&
+                    !float.IsInfinity(r.Score))
+        .OrderByDescending(r => r.Score)
+        .Take(n)
+        .ToList();
+
+    // Cold start: media notelor, cu minimum 3 evaluari
+    if (recs.Count == 0)
+    {
+        var fallbackRatings = await db.Rating
+            .AsNoTracking()
+            .Where(r => !rated.Contains(r.BookID))
+            .Select(r => new
+            {
+                r.BookID,
+                Title = r.Book.Title,
+                r.Stars
+            })
+            .ToListAsync();
+
+        recs = fallbackRatings
+            .GroupBy(r => new { r.BookID, r.Title })
+            .Where(g => g.Count() >= 3)
+            .Select(g => new RecommendationDto(
+                g.Key.BookID,
+                g.Key.Title,
+                (float)g.Average(r => r.Stars),
+                true))
+            .OrderByDescending(r => r.Score)
+            .Take(n)
+            .ToList();
+    }
+
+    return TypedResults.Ok(recs);
+})
+.WithTags("Recomandări");
+
+// Aplicare migrari si initializare baza de date
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
