@@ -39,6 +39,12 @@ builder.Services
 // Serviciu pentru reantrenarea modelului de recomandari
 builder.Services.AddScoped<RecommenderTrainer>();
 
+// Serviciul pentru recomandari folosit de REST si gRPC
+builder.Services.AddScoped<RecommendationService>();
+
+// Configurare gRPC
+builder.Services.AddGrpc();
+
 builder.Services.AddValidation();
 
 // Configurare Ollama
@@ -52,6 +58,9 @@ builder.Services.AddChatClient(chat);
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+// Endpoint-uri gRPC
+app.MapGrpcService<RecommenderGrpcService>();
 
 app.MapLibraryApi();
 

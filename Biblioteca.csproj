@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
+    <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
@@ -25,6 +26,7 @@
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.3" />
     <PackageReference Include="OllamaSharp" Version="5.5.2" />
     <PackageReference Include="Scalar.AspNetCore" Version="3.4.1" />
+
   </ItemGroup>
 
   <ItemGroup>
@@ -40,6 +42,10 @@
   <ItemGroup>
     <Compile Remove="Biblioteca.ML.Training/**/*.cs" />
     <Compile Remove="Biblioteca.ML.Genre/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="Protos/recommender.proto" GrpcServices="Server" />
   </ItemGroup>
 
 </Project>
