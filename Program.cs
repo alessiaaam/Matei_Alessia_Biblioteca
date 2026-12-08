@@ -39,7 +39,7 @@ builder.Services
 // Serviciu pentru reantrenarea modelului de recomandari
 builder.Services.AddScoped<RecommenderTrainer>();
 
-// Serviciul pentru recomandari folosit de REST si gRPC
+// Serviciul pentru recomandari folosit de REST, gRPC si MCP
 builder.Services.AddScoped<RecommendationService>();
 
 // Configurare gRPC
@@ -57,7 +57,16 @@ builder.Services.AddChatClient(chat);
 // OpenAPI
 builder.Services.AddOpenApi();
 
+// Configurare server MCP
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
+
 var app = builder.Build();
+
+// Endpoint MCP
+app.MapMcp("/mcp");
 
 // Endpoint-uri gRPC
 app.MapGrpcService<RecommenderGrpcService>();

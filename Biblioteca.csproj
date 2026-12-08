@@ -24,6 +24,7 @@
     <PackageReference Include="Microsoft.Extensions.ML" Version="6.0.0" />
     <PackageReference Include="Microsoft.ML.Recommender" Version="0.24.0" />
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.3" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
     <PackageReference Include="OllamaSharp" Version="5.5.2" />
     <PackageReference Include="Scalar.AspNetCore" Version="3.4.1" />
 
@@ -39,10 +40,14 @@
     </None>
   </ItemGroup>
 
-  <ItemGroup>
-    <Compile Remove="Biblioteca.ML.Training/**/*.cs" />
-    <Compile Remove="Biblioteca.ML.Genre/**/*.cs" />
-  </ItemGroup>
+ <ItemGroup>
+  <Compile Remove="Biblioteca.Agent/**/*.cs" />
+  <Compile Remove="Biblioteca.ML.Training/**/*.cs" />
+  <Compile Remove="Biblioteca.ML.Genre/**/*.cs" />
+
+  <Content Remove="Biblioteca.Agent/**" />
+  <None Remove="Biblioteca.Agent/**" />
+ </ItemGroup>
 
   <ItemGroup>
     <Protobuf Include="Protos/recommender.proto" GrpcServices="Server" />
