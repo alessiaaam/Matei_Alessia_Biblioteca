@@ -16,10 +16,12 @@ namespace Biblioteca.Controllers
     public class BooksController : Controller
     {
         private readonly LibraryContext _context;
+        private readonly DocumentIndex _documentIndex;
 
-        public BooksController(LibraryContext context)
+        public BooksController(LibraryContext context, DocumentIndex documentIndex)
         {
             _context = context;
+            _documentIndex = documentIndex;
         }
 
         // LISTA CĂRȚILOR: proiecție, sortare, căutare, filtrare și paginare
@@ -170,6 +172,7 @@ namespace Biblioteca.Controllers
             {
                 _context.Add(book);
                 await _context.SaveChangesAsync();
+                await _documentIndex.IndexBookAsync(_context, book.ID);
 
                 return RedirectToAction(nameof(Index));
             }
@@ -255,6 +258,7 @@ namespace Biblioteca.Controllers
             book.GenreID = vm.GenreID;
 
             await _context.SaveChangesAsync();
+            await _documentIndex.IndexBookAsync(_context, book.ID);
 
             return RedirectToAction(nameof(Index));
         }
@@ -291,6 +295,7 @@ namespace Biblioteca.Controllers
             }
 
             await _context.SaveChangesAsync();
+            await _documentIndex.RemoveBookAsync(id);
 
             return RedirectToAction(nameof(Index));
         }

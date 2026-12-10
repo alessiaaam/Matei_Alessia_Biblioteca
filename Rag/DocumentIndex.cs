@@ -11,9 +11,10 @@ public class DocumentIndex
 {
     // ---------- Misiunea 3 · Partea B: schimbați modul și reporniți Biblioteca ----------
     public const string ChunkMode = "sectiuni";          // "document" | "sectiuni" | "propozitii"
-
     private readonly VectorStoreCollection<string, DocumentChunk> _collection;
     private readonly ILogger<DocumentIndex> _log;
+    private readonly HashSet<int> _indexedBookIds = [];
+    private readonly object _countLock = new();
 
     public DocumentIndex(IEmbeddingGenerator<string, Embedding<float>> embeddings, ILogger<DocumentIndex> log)
     {
@@ -55,20 +56,63 @@ public class DocumentIndex
 
         foreach (var b in books)
         {
-            var text = $"{b.Title}, de {b.Author} ({b.Genre}). {b.Description}";
-            await _collection.UpsertAsync(new DocumentChunk
-            {
-                Id = $"carte-{b.ID}",
-                Source = "carte",
-                Title = $"{b.Title} (ID {b.ID})",
-                Text = text,
-                Embedding = text
-            }, ct);
+            await UpsertBookAsync(
+                b.ID, b.Title, b.Author, b.Genre, b.Description!, ct);
         }
 
-        Count = parts.Count + books.Count;
+        lock (_countLock)
+        {
+            _indexedBookIds.Clear();
+            _indexedBookIds.UnionWith(books.Select(b => b.ID));
+            Count = parts.Count + _indexedBookIds.Count;
+        }
+
         _log.LogInformation("RAG: {Parts} fragmente din regulament ({Mode}) + {Books} cărți indexate.",
             parts.Count, ChunkMode, books.Count);
+    }
+
+    public async Task IndexBookAsync(LibraryContext db, int bookId, CancellationToken ct = default)
+    {
+        var book = await db.Book.AsNoTracking()
+            .Where(b => b.ID == bookId)
+            .Select(b => new
+            {
+                b.ID,
+                b.Title,
+                b.Description,
+                Author = b.Author == null ? "" : b.Author.FirstName + " " + b.Author.LastName,
+                Genre = b.Genre == null ? "" : b.Genre.Name
+            })
+            .SingleOrDefaultAsync(ct);
+
+        if (book is null || string.IsNullOrWhiteSpace(book.Description))
+        {
+            await RemoveBookAsync(bookId, ct);
+            return;
+        }
+
+        await UpsertBookAsync(book.ID, book.Title, book.Author, book.Genre, book.Description, ct);
+
+        lock (_countLock)
+        {
+            if (_indexedBookIds.Add(bookId))
+            {
+                Count++;
+            }
+        }
+    }
+
+    public async Task RemoveBookAsync(int bookId, CancellationToken ct = default)
+    {
+        await _collection.DeleteAsync($"carte-{bookId}", ct);
+
+        lock (_countLock)
+        {
+            if (_indexedBookIds.Remove(bookId))
+            {
+                Count--;
+            }
+        }
     }
 
     public async Task<List<DocumentHit>> SearchAsync(string query, int top, string? source, CancellationToken ct = default)
@@ -82,5 +126,19 @@ public class DocumentIndex
             hits.Add(new DocumentHit(r.Record.Source, r.Record.Title, r.Record.Text,
                                      Math.Round(r.Score ?? 0, 3)));
         return hits;
+    }
+
+    private Task UpsertBookAsync(
+        int id, string title, string author, string genre, string description, CancellationToken ct)
+    {
+        var text = $"{title}, de {author} ({genre}). {description}";
+        return _collection.UpsertAsync(new DocumentChunk
+        {
+            Id = $"carte-{id}",
+            Source = "carte",
+            Title = $"{title} (ID {id})",
+            Text = text,
+            Embedding = text
+        }, ct);
     }
 }
