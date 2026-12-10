@@ -7,7 +7,9 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.ML;
+using Microsoft.Extensions.VectorData;
 using OllamaSharp;
+using CommunityToolkit.VectorData.InMemory;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +55,14 @@ IChatClient chat = new OllamaApiClient(
     "llama3.2");
 
 builder.Services.AddChatClient(chat);
+
+// Configurare embeddings pentru RAG
+builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
+    new OllamaApiClient(
+        new Uri("http://localhost:11434"),
+        "embeddinggemma"));
+
+builder.Services.AddSingleton<DocumentIndex>();
 
 // OpenAPI
 builder.Services.AddOpenApi();
@@ -189,6 +199,15 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
     db.Database.Migrate();
     LibrarySeed.Seed(db);
+
+    // Construirea indexului RAG
+    var index = app.Services.GetRequiredService<DocumentIndex>();
+    await index.BuildAsync(
+        db,
+        Path.Combine(
+            app.Environment.ContentRootPath,
+            "Docs",
+            "regulament.md"));
 }
 
 // Configure the HTTP request pipeline.
