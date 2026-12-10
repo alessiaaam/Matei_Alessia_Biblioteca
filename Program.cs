@@ -55,6 +55,9 @@ IChatClient chat = new OllamaApiClient(
     "llama3.2");
 
 builder.Services.AddChatClient(chat);
+builder.Services.AddKeyedSingleton<IChatClient>(
+    "ollama",
+    new OllamaApiClient(new Uri("http://localhost:11434"), "llama3.2"));
 
 // Configurare embeddings pentru RAG
 builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
